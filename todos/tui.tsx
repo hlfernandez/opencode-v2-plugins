@@ -1,4 +1,5 @@
 /** @jsxImportSource @opentui/solid */
+import { createClipboard, createHostClipboard, createRendererClipboardAdapter } from "@opentui/core"
 import { createEffect, createSignal, For, Show } from "solid-js"
 import { Plugin } from "@opencode/plugin/tui"
 import { empty, mutate, read, type Mutation, type TodosState } from "./todos.ts"
@@ -103,6 +104,7 @@ export default Plugin.define({
     let disposed = false
     let debounce: ReturnType<typeof setTimeout> | undefined
     let writeTail: Promise<unknown> = Promise.resolve()
+    let clipboard: ReturnType<typeof createClipboard> | undefined
 
     void context.data.project.sync().catch(() => {})
 
@@ -192,6 +194,23 @@ export default Plugin.define({
       context.ui.toast.show({ title: "TODOs", message, variant })
     }
 
+    const copyToClipboard = async (text: string): Promise<boolean> => {
+      try {
+        clipboard ??= createClipboard({
+          host: createHostClipboard(),
+          terminal: createRendererClipboardAdapter(context.renderer),
+        })
+
+        const result = await clipboard.writeText(text, {
+          destination: "all-available",
+          selection: "clipboard",
+        })
+        return result.host.status === "written" || result.terminal.status === "attempted"
+      } catch {
+        return false
+      }
+    }
+
     const activeSession = () => {
       const route = context.ui.router.current()
       if (route.type === "session") return route.sessionID
@@ -229,8 +248,16 @@ export default Plugin.define({
           }
 
           if (mode === "pop") {
-            if (next.removed) toast(`Popped: ${next.removed}`, "success")
-            else toast("No TODOs to pop", "info")
+            if (next.removed) {
+              const copied = await copyToClipboard(next.removed)
+              if (disposed) return
+              toast(
+                copied ? `Popped and copied: ${next.removed}` : `Popped: ${next.removed} (clipboard unavailable)`,
+                copied ? "success" : "warning",
+              )
+            } else {
+              toast("No TODOs to pop", "info")
+            }
           } else {
             toast(mode === "add" ? "TODO added" : "TODO pushed to top", "success")
           }
@@ -353,6 +380,11 @@ export default Plugin.define({
       clearInterval(timer)
       if (debounce) clearTimeout(debounce)
       for (const off of offs) off()
+      if (clipboard) {
+        const service = clipboard
+        clipboard = undefined
+        void service.dispose().catch(() => {})
+      }
     }
   },
 })

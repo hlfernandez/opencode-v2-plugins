@@ -19,7 +19,8 @@ that `/todos pop` removes.
 - Shows the list in the right sidebar, with a count and a collapsible header.
 - `/todos add <text>` appends to the bottom.
 - `/todos push <text>` inserts at the top.
-- `/todos pop` removes the first/top TODO and shows which one was removed.
+- `/todos pop` removes the first/top TODO, copies it to the clipboard, and reports
+  which one was removed.
 - Command-palette actions prompt for text, so you do not have to type the full
   slash command.
 - Updates immediately after each command and follows external edits within about
@@ -69,7 +70,7 @@ Type these in the prompt:
 | --- | --- |
 | `/todos add <text>` | Append `<text>` after the last TODO. |
 | `/todos push <text>` | Insert `<text>` at the top. |
-| `/todos pop` | Remove and report the first/top TODO. |
+| `/todos pop` | Remove, copy, and report the first/top TODO. |
 
 `/todos add` or `/todos push` without text shows the usage hint. Unknown
 subcommands are reported without changing the file.
@@ -98,6 +99,18 @@ The commands are registered with these IDs, so you can bind them in `cli.json`:
 ```
 
 There are no default keybindings.
+
+## Clipboard
+
+`/todos pop` copies the removed TODO to the clipboard before showing the toast.
+It uses OpenTUI's clipboard service with `all-available`, which tries the native
+host clipboard and the terminal's OSC 52 clipboard.
+
+- On a local terminal, the native host clipboard normally handles it.
+- Over SSH, the native host clipboard is the remote machine's clipboard; the
+  terminal's OSC 52 support is what copies to the local machine.
+- If neither path is available, the TODO is still removed and the toast says
+  `clipboard unavailable`.
 
 ## File location and format
 
@@ -141,6 +154,8 @@ the timer still covers them.
   is no cross-process lock.
 - The panel is read-mostly: clicking the header collapses it; clicking a TODO
   does not remove or reorder it.
+- Clipboard copying on a remote/SSH session depends on the terminal supporting
+  OSC 52; otherwise the copied text goes to the remote host's clipboard.
 - The sidebar can be hidden by a narrow terminal or by
   `session.sidebar: "hide"`.
 
