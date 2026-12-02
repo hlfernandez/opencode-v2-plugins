@@ -12,6 +12,7 @@ import {
   formatCountdown,
   formatPercent,
   formatResetAt,
+  formatUsagePercent,
   parseUsage,
   remaining,
   selectApiKey,
@@ -84,6 +85,10 @@ check("remaining clamps below 0", remaining(120) === 0)
 check("integer percent formatting", formatPercent(93) === "93%")
 check("decimal percent formatting", formatPercent(92.5) === "92.5%")
 check("invalid percent formatting", formatPercent(Number.NaN) === "?")
+check("remaining display", formatUsagePercent(5, "remaining") === "95% left")
+check("used display", formatUsagePercent(5, "used") === "5% used")
+check("decimal used display", formatUsagePercent(5.5, "used") === "5.5% used")
+check("invalid used display", formatUsagePercent(Number.NaN, "used") === "? used")
 
 const now = Date.parse("2026-10-23T08:00:00.000Z")
 check("hours and minutes countdown", formatCountdown("2026-10-23T12:12:00.000Z", now) === "4h 12m")

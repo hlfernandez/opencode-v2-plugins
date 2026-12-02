@@ -11,8 +11,10 @@ Monthly  96% left · 23d 4h (Nov 15, 12:59 PM)
 Updated 4s ago
 ```
 
-- Percentages are **remaining**, derived from the consumed percentage returned by Go
-  (`100 - used`). Colour follows the remaining budget: normal, warning at 20 % or
+- Percentages are **remaining** by default, derived from the consumed percentage
+  returned by Go (`100 - used`). Set `percent: "used"` to show the consumed
+  percentage instead.
+- Colour follows the remaining budget in both modes: normal, warning at 20 % or
   less, error at 5 % or less.
 - Reset times show a countdown plus the absolute time in your local time zone.
 - Collapse or expand the section by clicking its header; the state persists across
@@ -80,7 +82,24 @@ message.
 | --- | --- | --- | --- |
 | `interval` | number (ms) | `60000` | Backstop refresh period. Values below `5000` fall back to `60000`. |
 | `apiKeyEnv` | string | `OPENCODE_GO_API_KEY` | Environment variable checked before the stored credential. |
+| `percent` | string | `remaining` | `remaining` shows `100 - used` with `left`; `used` shows the consumed percentage with `used`. Invalid values fall back to `remaining`. |
 | `enabled` | boolean | `true` | Set to `false` to keep the package configured but unloaded. |
+
+### Used percentage
+
+To show consumed percentages instead of remaining percentages:
+
+```jsonc title="~/.config/opencode/cli.json"
+{
+  "plugins": [
+    { "package": "opencode-go-panel", "options": { "percent": "used" } }
+  ]
+}
+```
+
+The panel then renders `Rolling 0% used`, `Weekly 5% used`, and so on. The colour
+still follows the remaining budget, so a window with almost nothing left is still
+red.
 
 ## Refresh
 

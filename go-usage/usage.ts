@@ -102,6 +102,14 @@ export function formatPercent(value: number): string {
   return Math.abs(value - rounded) < 0.05 ? `${rounded}%` : `${value.toFixed(1)}%`
 }
 
+export type PercentDisplay = "remaining" | "used"
+
+export function formatUsagePercent(usedPercent: number, display: PercentDisplay): string {
+  return display === "used"
+    ? `${formatPercent(usedPercent)} used`
+    : `${formatPercent(remaining(usedPercent))} left`
+}
+
 export function formatCountdown(resetsAt: string, now = Date.now()): string {
   const time = Date.parse(resetsAt)
   if (!Number.isFinite(time)) return ""

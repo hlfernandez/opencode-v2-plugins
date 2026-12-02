@@ -7,14 +7,15 @@ import {
   fetchUsage,
   formatAgo,
   formatCountdown,
-  formatPercent,
   formatResetAt,
+  formatUsagePercent,
   remaining,
   selectApiKey,
   settle,
   UsageError,
   type GoUsage,
   type PanelState,
+  type PercentDisplay,
   type WindowName,
 } from "./usage.ts"
 
@@ -24,6 +25,7 @@ const WINDOWS: { key: WindowName; label: string }[] = [
   { key: "monthly", label: "Monthly" },
 ]
 
+// Colour always follows the remaining budget, even when the panel shows used percentages.
 function remainingColor(theme: Plugin.Context["theme"], percent: number) {
   const left = remaining(percent)
   if (left <= 5) return theme.text.feedback.error.base
@@ -36,6 +38,7 @@ function Panel(props: {
   state: () => PanelState
   loading: () => boolean
   envName: string
+  percentDisplay: PercentDisplay
   open: boolean
   toggle: () => void
 }) {
@@ -82,7 +85,7 @@ function Panel(props: {
                           {window.label}
                         </text>
                         <text flexShrink={0} fg={remainingColor(theme(), value().percent)}>
-                          {formatPercent(remaining(value().percent))} left
+                          {formatUsagePercent(value().percent, props.percentDisplay)}
                         </text>
                         <text flexGrow={1} flexShrink={1} minWidth={0} wrapMode="none" truncate fg={theme().text.muted}>
                           · {formatCountdown(value().resetsAt)} ({formatResetAt(value().resetsAt)})
@@ -117,6 +120,8 @@ export default Plugin.define({
     const interval = configuredInterval >= 5000 ? configuredInterval : 60000
     const configuredEnv = typeof context.options.apiKeyEnv === "string" ? context.options.apiKeyEnv.trim() : ""
     const envName = configuredEnv || "OPENCODE_GO_API_KEY"
+    const configuredPercent = typeof context.options.percent === "string" ? context.options.percent.trim().toLowerCase() : ""
+    const percentDisplay: PercentDisplay = configuredPercent === "used" ? "used" : "remaining"
 
     const [state, setState] = createSignal<PanelState>({ stale: false })
     const [loading, setLoading] = createSignal(true)
@@ -217,7 +222,15 @@ export default Plugin.define({
     context.ui.slot({
       append: "sidebar.content",
       render: () => (
-        <Panel context={context} state={state} loading={loading} envName={envName} open={view.open} toggle={toggle} />
+        <Panel
+          context={context}
+          state={state}
+          loading={loading}
+          envName={envName}
+          percentDisplay={percentDisplay}
+          open={view.open}
+          toggle={toggle}
+        />
       ),
     })
 
